@@ -718,11 +718,26 @@ Refiling or moving unwanted item usually finished tasks to different place for a
 #+begin_src emacs-lisp :results none
   (setq org-refile-targets
         '((voc/archive :maxlevel . 1)
-          ;; (voc/todo :maxlevel . 1)
-  	))
+      	))
+
+  (setq org-refile-use-outline-path 'file)
+  (setq org-outline-path-complete-in-steps nil)  
 
   ;; Save Org buffers after refiling!
   (advice-add 'org-refile :after 'org-save-all-org-buffers)
+
+  ;; force Org-mode to use Emacs' standard completion mechanism
+  ;; (completing-read-default) instead of whichever completion framework
+  ;; is currently configured.
+  (defun voc/org-refile-completing-read (orig prompt choices &rest args)
+    "Use standard completion for Org refile."
+    (let ((completing-read-function #'completing-read-default))
+      (apply orig prompt choices args)))
+
+  (advice-add 'org-refile-get-location
+              :around
+              #'voc/org-refile-completing-read)
+
 #+end_src
 
 Show the final state of the captured item in the agenda view to track what happened, such as =COMPLETED= or =CANCELED= tasks:
